@@ -1,0 +1,174 @@
+openapi: 3.0.3
+info:
+  title: NorthwindApp API
+  description: API для системы учета клиентов и заказов
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Локальный сервер разработки
+
+paths:
+  /customers:
+    get:
+      summary: Получить список клиентов
+      tags: [Customers]
+      parameters:
+        - name: limit
+          in: query
+          description: Количество записей (пагинация)
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Customer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Создать нового клиента
+      tags: [Customers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+      responses:
+        '201':
+          description: Клиент создан
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /customers/{customerId}:
+    get:
+      summary: Получить клиента по ID
+      tags: [Customers]
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /orders:
+    get:
+      summary: Получить список заказов
+      tags: [Orders]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    Customer:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          example: "VINET"
+        company_name:
+          type: string
+          example: "Vins et alcools Chevalier"
+        contact_name:
+          type: string
+          example: "Paul Henriot"
+        city:
+          type: string
+          example: "Reims"
+        country:
+          type: string
+          example: "France"
+
+    CustomerInput:
+      type: object
+      required:
+        - customer_id
+        - company_name
+      properties:
+        customer_id:
+          type: string
+        company_name:
+          type: string
+
+    Order:
+      type: object
+      properties:
+        order_id:
+          type: integer
+          example: 10248
+        customer_id:
+          type: string
+          example: "VINET"
+        order_date:
+          type: string
+          format: date
+          example: "2026-11-23"
+        ship_country:
+          type: string
+          example: "France"
+
+    Error:
+      type: object
+      properties:
+        type:
+          type: string
+          example: "https://example.com/errors/unauthorized"
+        title:
+          type: string
+          example: "Unauthorized"
+        status:
+          type: integer
+          example: 401
+        detail:
+          type: string
+          example: "API key is missing or invalid"
+
+  responses:
+    Unauthorized:
+      description: Требуется аутентификация
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Объект не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
