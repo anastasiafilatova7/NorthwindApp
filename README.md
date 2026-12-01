@@ -94,3 +94,8 @@ NorthwindApp/
 - Применить миграции: `py -m alembic upgrade head`
 - Создать бэкап: `"D:\PSQL\bin\pg_dump.exe" -U postgres -d NorthwindApp_Migrations -f backup.sql`
 - Восстановить бэкап: `"D:\PSQL\bin\psql.exe" -U postgres -d Northwind_Restore -f backup.sql`
+
+## API (Практика №6)
+- Запуск сервера: `py -m uvicorn api_server:app --reload`
+- Документация (Swagger UI): `http://127.0.0.1:8000/docs`
+- Для доступа к API требуется заголовок `x-api-key: secret-api-key-123`
