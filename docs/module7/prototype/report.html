@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Отчёт — Northwind</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header>
+  <strong>Northwind</strong>
+  <a href="orders.html">Заказы</a>
+  <a href="order_create.html">Создать заказ</a>
+  <a href="report.html">Отчёт</a>
+  <a href="notifications.html">Уведомления</a>
+  <a href="index.html">Выход</a>
+</header>
+<main>
+  <h1>Отчёт по заказам за период</h1>
+  <div class="card">
+    <div class="filters">
+      <div><label>С даты</label><input value="2026-01-01"></div>
+      <div><label>По дату</label><input value="2026-12-31"></div>
+      <button>Построить</button>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Клиент</th><th>Дата</th><th>Статус</th><th>Сумма</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>ALFKI</td><td>2026-12-22</td><td>approved</td><td>36.00</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px;"><b>Итого: 36.00</b></p>
+  </div>
+</main>
+</body>
+</html>

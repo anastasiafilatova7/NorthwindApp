@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Заказы — Northwind</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header>
+  <strong>Northwind</strong>
+  <a href="orders.html">Заказы</a>
+  <a href="order_create.html">Создать заказ</a>
+  <a href="report.html">Отчёт</a>
+  <a href="notifications.html">Уведомления</a>
+  <a href="index.html">Выход</a>
+</header>
+<main>
+  <h1>Список заказов</h1>
+  <div class="card">
+    <div class="filters">
+      <div><label>Статус</label><select><option>Все</option><option>new</option><option>approved</option><option>rejected</option></select></div>
+      <div><label>Клиент</label><input placeholder="ALFKI"></div>
+      <button>Найти</button>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Клиент</th><th>Дата</th><th>Статус</th><th>Idempotency</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>ALFKI</td><td>2026-12-22</td><td>approved</td><td>test-1</td><td><a href="order_card.html">Открыть</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><a class="btn" href="order_create.html">+ Создать заказ</a></p>
+</main>
+</body>
+</html>
