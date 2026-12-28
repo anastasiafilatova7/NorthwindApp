@@ -92,3 +92,19 @@ NorthwindApp/
 - Адреса сред: API — `http://127.0.0.1:8000`, Swagger — `http://127.0.0.1:8000/docs`
 - Порядок доступа: логин/пароль (см. таблицу тестовых учётных записей), заголовок `x-api-key: secret-api-key-123`
 - Скриншоты: `docs/module7/automation/screenshots/` (Swagger и Tkinter)
+
+## Запуск в Docker (практика 8)
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+```
+
+API: `http://127.0.0.1:8000/docs`
+Подробная инструкция: `docs/module8/deployment_instruction.md`
+
+## Конвейер CI (GitHub Actions)
+
+Конфигурация: `.github/workflows/ci.yml`
+Этапы: статический анализ (pylint) → тесты (pytest) → сборка и публикация образа в `ghcr.io`.
+Защита ветки `main`: слияние запрещено без успешных проверок.

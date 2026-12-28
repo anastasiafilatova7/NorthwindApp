@@ -1,0 +1,12 @@
+.git
+.env
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+docs/
+migrations/__pycache__/
+migrations/versions/__pycache__/
+request.py
