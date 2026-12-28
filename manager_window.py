@@ -1,229 +1,160 @@
+"""Модуль интерфейса для роли Менеджер (заказы и клиенты) — практика 7"""
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog
+from tkinter import ttk, messagebox
 from db_config import get_connection
+import api_client
+
 
 def open_manager_window():
     root = tk.Tk()
     root.title("Менеджер - Northwind")
     root.geometry("1100x650")
-    
+
     notebook = ttk.Notebook(root)
-    notebook.pack(fill='both', expand=True)
-    
-    #ЗАКАЗЫ
+    notebook.pack(fill="both", expand=True)
+
+    #Вкладка: Заказы (API)
     orders_frame = ttk.Frame(notebook)
-    notebook.add(orders_frame, text="Заказы")
-    
-    order_columns = ('order_id', 'customer_id', 'order_date', 'shipped_date', 'ship_country')
-    order_tree = ttk.Treeview(orders_frame, columns=order_columns, show='headings')
-    order_tree.heading('order_id', text='ID заказа')
-    order_tree.heading('customer_id', text='Клиент')
-    order_tree.heading('order_date', text='Дата заказа')
-    order_tree.heading('shipped_date', text='Дата отгрузки')
-    order_tree.heading('ship_country', text='Страна')
-    order_tree.pack(fill='both', expand=True, padx=10, pady=10)
-    
+    notebook.add(orders_frame, text="Заказы (API)")
+
+    filter_frame = ttk.Frame(orders_frame)
+    filter_frame.pack(fill="x", padx=10, pady=5)
+
+    ttk.Label(filter_frame, text="Статус:").pack(side="left")
+    status_var = tk.StringVar()
+    status_entry = ttk.Entry(filter_frame, textvariable=status_var, width=12)
+    status_entry.pack(side="left", padx=5)
+
+    ttk.Label(filter_frame, text="Клиент:").pack(side="left")
+    cust_var = tk.StringVar()
+    cust_entry = ttk.Entry(filter_frame, textvariable=cust_var, width=10)
+    cust_entry.pack(side="left", padx=5)
+
+    columns = ("order_id", "customer_id", "order_date", "status", "idempotency_key")
+    tree = ttk.Treeview(orders_frame, columns=columns, show="headings")
+    for col, title in zip(columns, ["ID", "Клиент", "Дата", "Статус", "Idempotency"]):
+        tree.heading(col, text=title)
+        tree.column(col, width=150)
+    tree.pack(fill="both", expand=True, padx=10, pady=5)
+
     def load_orders():
-        for row in order_tree.get_children():
-            order_tree.delete(row)
-        conn = get_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT order_id, customer_id, order_date, shipped_date, ship_country FROM orders ORDER BY order_id DESC LIMIT 100")
-        for row in cur.fetchall():
-            order_tree.insert('', 'end', values=row)
-        cur.close()
-        conn.close()
-    
-    def add_order():
-        cust_id = simpledialog.askstring("Новый заказ", "ID клиента (например, VINET):")
-        if cust_id:
-            try:
-                conn = get_connection()
-                cur = conn.cursor()
-                cur.execute("SELECT customer_id FROM customers WHERE customer_id = %s", (cust_id,))
-                if not cur.fetchone():
-                    messagebox.showerror("Ошибка", f"Клиент с ID '{cust_id}' не найден!")
-                    cur.close()
-                    conn.close()
-                    return
-                
-                cur.execute("SELECT COALESCE(MAX(order_id), 0) + 1 FROM orders")
-                new_order_id = cur.fetchone()[0]
-                
-                cur.execute("INSERT INTO orders (order_id, customer_id, order_date) VALUES (%s, %s, CURRENT_DATE)",
-                           (new_order_id, cust_id))
-                conn.commit()
-                cur.close()
-                conn.close()
-                load_orders()
-                messagebox.showinfo("Успех", f"Заказ №{new_order_id} создан для клиента {cust_id}")
-            except Exception as e:
-                messagebox.showerror("Ошибка", str(e))
-    
-    def edit_order():
-        selected = order_tree.selection()
-        if not selected:
-            messagebox.showwarning("Внимание", "Выберите заказ")
-            return
-        values = order_tree.item(selected[0])['values']
-        order_id = values[0]
-        
-        new_country = simpledialog.askstring("Редактирование", "Новая страна доставки:", initialvalue=values[4])
-        if new_country:
-            try:
-                conn = get_connection()
-                cur = conn.cursor()
-                cur.execute("UPDATE orders SET ship_country = %s WHERE order_id = %s", (new_country, order_id))
-                conn.commit()
-                cur.close()
-                conn.close()
-                load_orders()
-                messagebox.showinfo("Успех", "Заказ обновлен")
-            except Exception as e:
-                messagebox.showerror("Ошибка", str(e))
-    
-    def delete_order():
-        selected = order_tree.selection()
-        if not selected:
-            messagebox.showwarning("Внимание", "Выберите заказ")
-            return
-        values = order_tree.item(selected[0])['values']
-        order_id = values[0]
-        
-        if messagebox.askyesno("Удаление", f"Удалить заказ №{order_id}?\n(Будут удалены и детали заказа)"):
-            try:
-                conn = get_connection()
-                cur = conn.cursor()
-                cur.execute("DELETE FROM order_details WHERE order_id = %s", (order_id,))
-                cur.execute("DELETE FROM orders WHERE order_id = %s", (order_id,))
-                conn.commit()
-                cur.close()
-                conn.close()
-                load_orders()
-                messagebox.showinfo("Успех", "Заказ удален")
-            except Exception as e:
-                messagebox.showerror("Ошибка", str(e))
-    
-    order_btn_frame = ttk.Frame(orders_frame)
-    order_btn_frame.pack(pady=10)
-    ttk.Button(order_btn_frame, text="Добавить заказ", command=add_order).pack(side='left', padx=5)
-    ttk.Button(order_btn_frame, text="Редактировать", command=edit_order).pack(side='left', padx=5)
-    ttk.Button(order_btn_frame, text="Удалить заказ", command=delete_order).pack(side='left', padx=5)
-    ttk.Button(order_btn_frame, text="Обновить", command=load_orders).pack(side='left', padx=5)
-    
-    load_orders()
-    
-    #КЛИЕНТЫ
-    customers_frame = ttk.Frame(notebook)
-    notebook.add(customers_frame, text="Клиенты")
-    
-    cust_columns = ('customer_id', 'company_name', 'contact_name', 'city', 'country')
-    cust_tree = ttk.Treeview(customers_frame, columns=cust_columns, show='headings')
-    cust_tree.heading('customer_id', text='ID')
-    cust_tree.heading('company_name', text='Компания')
-    cust_tree.heading('contact_name', text='Контакт')
-    cust_tree.heading('city', text='Город')
-    cust_tree.heading('country', text='Страна')
-    cust_tree.pack(fill='both', expand=True, padx=10, pady=10)
-    
-    def load_customers():
-        for row in cust_tree.get_children():
-            cust_tree.delete(row)
-        conn = get_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT customer_id, company_name, contact_name, city, country FROM customers ORDER BY customer_id")
-        for row in cur.fetchall():
-            cust_tree.insert('', 'end', values=row)
-        cur.close()
-        conn.close()
-    
-    def add_customer():
-        cust_id = simpledialog.askstring("Новый клиент", "ID клиента (5 букв, например, ABCDE):")
-        if not cust_id:
-            return
-        if len(cust_id) > 5:
-            messagebox.showerror("Ошибка", "ID клиента должен быть не более 5 символов")
-            return
-        
-        name = simpledialog.askstring("Новый клиент", "Название компании:")
-        if not name:
-            return
-        
-        contact = simpledialog.askstring("Новый клиент", "Контактное лицо (можно оставить пустым):")
-        city = simpledialog.askstring("Новый клиент", "Город (можно оставить пустым):")
-        country = simpledialog.askstring("Новый клиент", "Страна (можно оставить пустым):")
-        
+        for row in tree.get_children():
+            tree.delete(row)
         try:
-            conn = get_connection()
-            cur = conn.cursor()
-            cur.execute("""
-                INSERT INTO customers (customer_id, company_name, contact_name, city, country) 
-                VALUES (%s, %s, %s, %s, %s)
-            """, (cust_id, name, contact, city, country))
-            conn.commit()
-            cur.close()
-            conn.close()
-            load_customers()
-            messagebox.showinfo("Успех", f"Клиент '{name}' добавлен с ID={cust_id}")
-        except Exception as e:
-            messagebox.showerror("Ошибка", f"Не удалось добавить клиента:\n{e}")
-    
-    def edit_customer():
-        selected = cust_tree.selection()
-        if not selected:
-            messagebox.showwarning("Внимание", "Выберите клиента")
-            return
-        values = cust_tree.item(selected[0])['values']
-        cust_id = values[0]
-        
-        new_name = simpledialog.askstring("Редактирование", "Название компании:", initialvalue=values[1])
-        new_contact = simpledialog.askstring("Редактирование", "Контактное лицо:", initialvalue=values[2])
-        
-        if new_name:
-            try:
-                conn = get_connection()
-                cur = conn.cursor()
-                cur.execute("UPDATE customers SET company_name = %s, contact_name = %s WHERE customer_id = %s",
-                           (new_name, new_contact, cust_id))
-                conn.commit()
-                cur.close()
-                conn.close()
-                load_customers()
-                messagebox.showinfo("Успех", "Клиент обновлен")
-            except Exception as e:
-                messagebox.showerror("Ошибка", str(e))
-    
-    def delete_customer():
-        selected = cust_tree.selection()
-        if not selected:
-            messagebox.showwarning("Внимание", "Выберите клиента")
-            return
-        values = cust_tree.item(selected[0])['values']
-        cust_id = values[0]
-        cust_name = values[1]
-        
-        if messagebox.askyesno("Удаление", f"Удалить клиента '{cust_name}'?\n(Будут удалены и его заказы)"):
-            try:
-                conn = get_connection()
-                cur = conn.cursor()
-                cur.execute("DELETE FROM order_details WHERE order_id IN (SELECT order_id FROM orders WHERE customer_id = %s)", (cust_id,))
-                cur.execute("DELETE FROM orders WHERE customer_id = %s", (cust_id,))
-                cur.execute("DELETE FROM customers WHERE customer_id = %s", (cust_id,))
-                conn.commit()
-                cur.close()
-                conn.close()
-                load_customers()
-                messagebox.showinfo("Успех", "Клиент удален")
-            except Exception as e:
-                messagebox.showerror("Ошибка", str(e))
-    
-    cust_btn_frame = ttk.Frame(customers_frame)
-    cust_btn_frame.pack(pady=10)
-    ttk.Button(cust_btn_frame, text="Добавить клиента", command=add_customer).pack(side='left', padx=5)
-    ttk.Button(cust_btn_frame, text="Редактировать", command=edit_customer).pack(side='left', padx=5)
-    ttk.Button(cust_btn_frame, text="Удалить клиента", command=delete_customer).pack(side='left', padx=5)
-    ttk.Button(cust_btn_frame, text="Обновить", command=load_customers).pack(side='left', padx=5)
-    
-    load_customers()
-    
+            orders = api_client.get_orders(
+                status=status_var.get().strip() or None,
+                customer_id=cust_var.get().strip() or None,
+            )
+            for o in orders:
+                tree.insert("", "end", values=(
+                    o.get("order_id"), o.get("customer_id"), o.get("order_date"),
+                    o.get("status"), o.get("idempotency_key"),
+                ))
+        except api_client.ApiError as e:
+            messagebox.showerror("Ошибка API", e.detail)
+
+    ttk.Button(filter_frame, text="Найти", command=load_orders).pack(side="left", padx=5)
+    ttk.Button(filter_frame, text="Обновить", command=load_orders).pack(side="left", padx=5)
+
+    load_orders()
+
+    #Вкладка: Создать заказ (API)
+    create_frame = ttk.Frame(notebook)
+    notebook.add(create_frame, text="Создать заказ (API)")
+
+    ttk.Label(create_frame, text="Клиент (ID):").grid(row=0, column=0, sticky="w", padx=5, pady=5)
+    new_cust = ttk.Entry(create_frame, width=15)
+    new_cust.grid(row=0, column=1, padx=5, pady=5)
+    new_cust.insert(0, "ALFKI")
+
+    ttk.Label(create_frame, text="Товар (ID):").grid(row=1, column=0, sticky="w", padx=5, pady=5)
+    new_prod = ttk.Entry(create_frame, width=15)
+    new_prod.grid(row=1, column=1, padx=5, pady=5)
+    new_prod.insert(0, "1")
+
+    ttk.Label(create_frame, text="Количество:").grid(row=2, column=0, sticky="w", padx=5, pady=5)
+    new_qty = ttk.Entry(create_frame, width=15)
+    new_qty.grid(row=2, column=1, padx=5, pady=5)
+    new_qty.insert(0, "2")
+
+    ttk.Label(create_frame, text="Цена:").grid(row=3, column=0, sticky="w", padx=5, pady=5)
+    new_price = ttk.Entry(create_frame, width=15)
+    new_price.grid(row=3, column=1, padx=5, pady=5)
+    new_price.insert(0, "18.0")
+
+    ttk.Label(create_frame, text="Idempotency-Key:").grid(row=4, column=0, sticky="w", padx=5, pady=5)
+    new_idem = ttk.Entry(create_frame, width=25)
+    new_idem.grid(row=4, column=1, padx=5, pady=5)
+    new_idem.insert(0, "test-1")
+
+    def do_create():
+        try:
+            items = [{
+                "product_id": int(new_prod.get()),
+                "quantity": int(new_qty.get()),
+                "unit_price": float(new_price.get()),
+                "discount": 0,
+            }]
+            result = api_client.create_order(
+                customer_id=new_cust.get().strip(),
+                items=items,
+                idem_key=new_idem.get().strip() or None,
+            )
+            messagebox.showinfo("Успех", f"Заказ №{result['order_id']} создан (статус: {result['status']})")
+            load_orders()
+        except api_client.ApiError as e:
+            messagebox.showerror("Ошибка API", e.detail)
+        except ValueError as e:
+            messagebox.showerror("Ошибка ввода", str(e))
+
+    ttk.Button(create_frame, text="Создать заказ", command=do_create).grid(row=5, column=0, columnspan=2, pady=10)
+
+    #Вкладка: Уведомления (API)
+    notif_frame = ttk.Frame(notebook)
+    notebook.add(notif_frame, text="Уведомления (API)")
+
+    notif_cols = ("notification_id", "order_id", "recipient_role", "message", "status", "created_at")
+    notif_tree = ttk.Treeview(notif_frame, columns=notif_cols, show="headings")
+    for col, title in zip(notif_cols, ["ID", "Заказ", "Роль", "Сообщение", "Статус", "Создано"]):
+        notif_tree.heading(col, text=title)
+    notif_tree.pack(fill="both", expand=True, padx=10, pady=5)
+
+    def load_notifs():
+        for row in notif_tree.get_children():
+            notif_tree.delete(row)
+        try:
+            for n in api_client.get_notifications():
+                notif_tree.insert("", "end", values=(
+                    n.get("notification_id"), n.get("order_id"), n.get("recipient_role"),
+                    n.get("message"), n.get("status"), n.get("created_at"),
+                ))
+        except api_client.ApiError as e:
+            messagebox.showerror("Ошибка API", e.detail)
+
+    ttk.Button(notif_frame, text="Обновить", command=load_notifs).pack(pady=5)
+    load_notifs()
+
+    #Вкладка: Заказы (локальная БД, старый функционал)
+    db_frame = ttk.Frame(notebook)
+    notebook.add(db_frame, text="Заказы (БД)")
+    db_cols = ("order_id", "customer_id", "order_date")
+    db_tree = ttk.Treeview(db_frame, columns=db_cols, show="headings")
+    for col, title in zip(db_cols, ["ID", "Клиент", "Дата"]):
+        db_tree.heading(col, text=title)
+    db_tree.pack(fill="both", expand=True, padx=10, pady=10)
+
+    def load_db():
+        for row in db_tree.get_children():
+            db_tree.delete(row)
+        conn = get_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT order_id, customer_id, order_date FROM orders ORDER BY order_id DESC LIMIT 100")
+        for row in cur.fetchall():
+            db_tree.insert("", "end", values=row)
+        cur.close()
+        conn.close()
+
+    ttk.Button(db_frame, text="Обновить", command=load_db).pack(pady=5)
+    load_db()
+
     root.mainloop()
