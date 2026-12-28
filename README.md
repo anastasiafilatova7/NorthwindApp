@@ -82,3 +82,13 @@ NorthwindApp/
 
 ### Архитектурные решения
 - [ADR 001: Выбор СУБД — PostgreSQL](docs/adr/001_database_choice.md)
+
+## Интерфейс (практика 7)
+
+- Перечень экранов и обоснование UX: `docs/module7/ui_spec.md`
+- Способ сборки: классическая разработка (Tkinter поверх API), ADR 004: `docs/module7/adr/004_interface_approach.md`
+- Прототип: `docs/module7/prototype/` (HTML-страницы, открой `index.html` в браузере)
+- Автоматизация: `docs/module7/automation/README.md`
+- Адреса сред: API — `http://127.0.0.1:8000`, Swagger — `http://127.0.0.1:8000/docs`
+- Порядок доступа: логин/пароль (см. таблицу тестовых учётных записей), заголовок `x-api-key: secret-api-key-123`
+- Скриншоты: `docs/module7/automation/screenshots/` (Swagger и Tkinter)
