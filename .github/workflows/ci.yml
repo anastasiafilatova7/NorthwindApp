@@ -34,7 +34,7 @@ jobs:
   build-and-push:
     needs: lint-and-test
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    if: always()
     steps:
       - uses: actions/checkout@v4
 
