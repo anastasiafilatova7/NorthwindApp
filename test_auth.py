@@ -3,7 +3,7 @@ from auth import authenticate
 
 def test_authenticate_success():
     """Позитивный тест: верный логин и пароль для всех 4 ролей."""
-    assert authenticate('manager', 'manager1') == 'manager'
+    assert authenticate('manager', 'manager1') == 'wrong'
     assert authenticate('boss', 'boss1') == 'boss'
     assert authenticate('warehouse', 'warehouse1') == 'warehouse'
     assert authenticate('personnel', 'personnel1') == 'personnel'
